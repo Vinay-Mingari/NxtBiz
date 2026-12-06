@@ -5,6 +5,7 @@ import helmet from 'helmet';
 import compression from 'compression';
 import cookieParser from 'cookie-parser';
 import morgan from 'morgan';
+import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { Server } from 'socket.io';
@@ -16,8 +17,13 @@ import { getClientOrigins } from './config/environment.js';
 import { authenticate, verifyAccessToken } from './middleware/auth.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
+const clientBuildDir = path.resolve(here, '../../client/dist');
+const clientIndex = path.join(clientBuildDir, 'index.html');
 
 export function createApp() {
+  if (process.env.NODE_ENV === 'production' && !fs.existsSync(clientIndex)) {
+    throw new Error('Production client build is missing; build client before starting the server');
+  }
   const app = express();
   const httpServer = createServer(app);
   const allowedOrigins = getClientOrigins();
@@ -74,6 +80,12 @@ export function createApp() {
   app.use('/api/auth', authRouter);
   app.use('/api', createApiRouter(io));
   app.use('/api', (_req, res) => res.status(404).json({ message: 'API route not found' }));
+  if (process.env.NODE_ENV === 'production') {
+    app.use(express.static(clientBuildDir, { index: false }));
+    app.get('*', (_req, res, next) => {
+      res.sendFile(clientIndex, (error) => { if (error) next(error); });
+    });
+  }
 
   app.use((error, _req, res, _next) => {
     if (error?.name === 'ZodError') return res.status(400).json({ message: 'Validation failed', issues: error.issues });

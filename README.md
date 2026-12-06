@@ -82,6 +82,35 @@ npm run lint
 
 GitHub Actions runs the server tests and both production builds for pushes and pull requests.
 
+## Get a live demo on Render
+
+GitHub hosts the source; Render runs the application. This project can serve the built client and backend from one Render web service so the UI, API, PDF downloads, cookies, and Socket.IO share one HTTPS origin.
+
+1. In Render, create a **Web Service** from `Vinay-Mingari/NxtBiz`, using the `main` branch.
+2. Set the root directory to the repository root.
+3. Use these commands:
+
+   ```text
+   Build: npm ci --prefix server --omit=dev && npm ci --prefix client && npm run build
+   Start: npm start --prefix server
+   ```
+
+4. Add these environment variables in Render:
+
+   ```text
+   NODE_ENV=production
+   CLIENT_ORIGIN=https://<your-render-service>.onrender.com
+   MONGODB_URI=<your-managed-mongodb-connection-string>
+   JWT_ACCESS_SECRET=<unique-random-secret-at-least-32-characters>
+   JWT_REFRESH_SECRET=<different-unique-random-secret-at-least-32-characters>
+   ```
+
+   Create a managed MongoDB database first and configure its network allowlist for the hosting service. Generate the JWT secrets locally; never commit them or send them in chat. `REDIS_URL` is optional for the first demo; without it, orchestration runs synchronously.
+
+5. Save the service settings and deploy. When the deployment is healthy, Render shows the live HTTPS URL. Open that URL and register an Employee account, or seed an Admin using `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` in the Render environment, then run `npm --prefix server run seed` from the service shell.
+
+For durable invoice/report PDFs, attach persistent storage for `server/storage/pdfs`; otherwise generated files may be lost when the service is replaced. Set up backups and a production MongoDB plan before using real business data.
+
 ## Project layout
 
 - `client/` — React and Vite application
