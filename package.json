@@ -1,0 +1,14 @@
+{
+  "name": "nxtbiz",
+  "private": true,
+  "version": "1.0.0",
+  "description": "NxtBiz business operations automation platform",
+  "scripts": {
+    "build": "npm --prefix server run build && npm --prefix client run build",
+    "test": "npm --prefix server test",
+    "lint": "npm --prefix client run lint",
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "seed": "npm --prefix server run seed"
+  }
+}

@@ -1,0 +1,24 @@
+# Dependency and build output
+**/node_modules/
+**/dist/
+**/coverage/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Local runtime data
+server/storage/pdfs/*
+!server/storage/pdfs/.gitkeep
+*.log
+npm-debug.log*
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
