@@ -233,6 +233,33 @@ CORE MODULES
 13. Memory Search
 14. Notifications
 15. Runtime Settings
+16. Collections & Customer Risk Queue
+
+====================================================================
+REAL-WORLD OPERATIONS WORKFLOW: COLLECTIONS & CUSTOMER RISK
+====================================================================
+
+Small teams often track unpaid invoices separately from support conversations. A reminder sent while a customer is dealing with an unresolved critical issue can damage the relationship, while an old unpaid balance can quietly become a cash-flow problem.
+
+The Collections page must combine existing invoice and support-ticket records into an explainable, prioritized review queue. It must:
+
+- include sent or overdue invoices past their due date, excluding paid and draft invoices
+- group invoices by customer and show total overdue balance, invoice count, and oldest days overdue
+- show open and pending ticket counts and critical ticket counts
+- assign a transparent risk level using documented rules, not an opaque or falsely precise AI score
+- explain the signals behind each risk level and suggest a next operational step
+- prioritize high risk accounts, then larger balances and older invoices
+- state the as-of date and show a useful empty state
+
+Risk rules:
+
+- high: any critical open ticket, an invoice at least 30 days overdue, or total overdue balance of at least 5,000
+- medium: an invoice at least 14 days overdue or any open/pending ticket, when no high rule applies
+- low: all other overdue accounts
+- a critical support issue takes precedence in the suggested next step; resolve it before sending a payment reminder
+- high overdue age suggests contacting the customer today; otherwise check open support work before sending a reminder
+
+Currency presentation follows the current UI's USD convention. The queue is read-only; payment status and customer records must be changed through their existing workflows.
 
 ====================================================================
 EMAIL INTELLIGENCE
@@ -524,6 +551,10 @@ Customers:
 - PUT /api/customers/:id
 - DELETE /api/customers/:id
 
+Collections:
+
+- GET /api/collections
+
 Emails:
 
 - POST /api/emails/process
@@ -738,6 +769,7 @@ The seed script must create:
 
 - Admin user
 - Sample customer
+- Development-only demo overdue invoice and open support ticket for the Collections workflow; never seed these demo financial records in production
 - Negative Email Escalation workflow
 - Agent definitions
 
@@ -814,6 +846,7 @@ At the end of the build, a user must be able to:
 16. Search memory
 17. Receive live notifications
 18. Log out safely
+19. Review overdue balances alongside customer support risk and see why each account is prioritized
 
 ====================================================================
 VERIFICATION REQUIREMENTS

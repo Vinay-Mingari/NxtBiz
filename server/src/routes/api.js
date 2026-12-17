@@ -94,6 +94,60 @@ export function createApiRouter(io) {
   });
 
   router.get('/customers', async (_req, res) => res.json(await Customer.find().sort('-updatedAt')));
+  router.get('/collections', async (_req, res) => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const [invoices, tickets] = await Promise.all([
+      Invoice.find({ status: { $in: ['sent', 'overdue'] }, dueDate: { $lt: new Date() } })
+        .populate('customerId', 'name email company').sort('dueDate'),
+      Ticket.find({ status: { $in: ['open', 'pending'] } }).select('customerId priority status'),
+    ]);
+    const ticketSignals = new Map();
+    for (const ticket of tickets) {
+      const customerId = ticket.customerId?.toString();
+      if (!customerId) continue;
+      const current = ticketSignals.get(customerId) || { openTickets: 0, criticalTickets: 0 };
+      current.openTickets += 1;
+      if (ticket.priority === 'critical') current.criticalTickets += 1;
+      ticketSignals.set(customerId, current);
+    }
+    const accounts = new Map();
+    for (const invoice of invoices) {
+      const customer = invoice.customerId;
+      if (!customer) continue;
+      const id = customer._id.toString();
+      const daysOverdue = Math.max(1, Math.floor((today - new Date(invoice.dueDate)) / 86400000));
+      const account = accounts.get(id) || {
+        customer: { id, name: customer.name, company: customer.company, email: customer.email },
+        overdueBalance: 0, overdueInvoices: 0, oldestDaysOverdue: 0, reasons: [], nextAction: '',
+      };
+      account.overdueBalance += invoice.amount;
+      account.overdueInvoices += 1;
+      account.oldestDaysOverdue = Math.max(account.oldestDaysOverdue, daysOverdue);
+      accounts.set(id, account);
+    }
+    const rows = [...accounts.values()].map((account) => {
+      const signals = ticketSignals.get(account.customer.id) || { openTickets: 0, criticalTickets: 0 };
+      const reasons = [];
+      reasons.push(`Invoice ${account.oldestDaysOverdue} days overdue`);
+      if (account.overdueBalance >= 5000) reasons.push('High outstanding balance');
+      if (signals.openTickets) reasons.push(`${signals.openTickets} open support ticket${signals.openTickets === 1 ? '' : 's'}`);
+      if (signals.criticalTickets) reasons.push(`${signals.criticalTickets} critical support ticket${signals.criticalTickets === 1 ? '' : 's'} needs resolution before collection follow-up`);
+      const risk = signals.criticalTickets || account.oldestDaysOverdue >= 30 || account.overdueBalance >= 5000 ? 'high'
+        : account.oldestDaysOverdue >= 14 || signals.openTickets ? 'medium' : 'low';
+      const nextAction = signals.criticalTickets ? 'Resolve the critical support issue, then contact the customer'
+        : account.oldestDaysOverdue >= 30 ? 'Contact the customer today and agree a payment date'
+          : signals.openTickets ? 'Check the open support issue before sending a payment reminder'
+            : 'Send a courteous payment reminder';
+      return { ...account, ...signals, reasons, risk, nextAction };
+    }).sort((a, b) => ({ high: 0, medium: 1, low: 2 }[a.risk] - { high: 0, medium: 1, low: 2 }[b.risk]
+      || b.overdueBalance - a.overdueBalance || b.oldestDaysOverdue - a.oldestDaysOverdue));
+    res.json({ asOf: today, totals: {
+      accounts: rows.length,
+      overdueBalance: rows.reduce((sum, row) => sum + row.overdueBalance, 0),
+      highRisk: rows.filter((row) => row.risk === 'high').length,
+    }, accounts: rows });
+  });
   router.get('/customers/:id', async (req, res) => {
     const customer = await Customer.findById(req.params.id);
     if (!customer) return res.status(404).json({ message: 'Customer not found' });

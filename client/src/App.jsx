@@ -4,7 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Toaster, toast } from 'react-hot-toast';
 import { io } from 'socket.io-client';
 import {
-  LayoutDashboard, Users, Building2, Mail, CalendarDays, ReceiptText, Ticket,
+  LayoutDashboard, Users, Building2, Mail, CalendarDays, ReceiptText, Ticket, CircleDollarSign,
   FileBarChart, Workflow, Bot, Search, Bell, Moon, Sun, LogOut,
 } from 'lucide-react';
 import axios from 'axios';
@@ -97,7 +97,7 @@ function AuthPage({ mode, auth }) {
 const navItems = [
   ['/', 'Dashboard', LayoutDashboard], ['/users', 'Users', Users], ['/customers', 'Customers', Building2],
   ['/emails', 'Emails', Mail], ['/meetings', 'Meetings', CalendarDays], ['/invoices', 'Invoices', ReceiptText],
-  ['/tickets', 'Tickets', Ticket], ['/reports', 'Reports', FileBarChart], ['/crm', 'CRM Timeline', Users],
+  ['/collections', 'Collections', CircleDollarSign], ['/tickets', 'Tickets', Ticket], ['/reports', 'Reports', FileBarChart], ['/crm', 'CRM Timeline', Users],
   ['/workflows', 'Workflows', Workflow], ['/ai-control', 'AI Control', Bot], ['/settings', 'Memory & Settings', Search],
 ];
 
@@ -251,6 +251,34 @@ function Emails() {
 }
 function Meetings() { return <CrudPage title="Meetings" endpoint="meetings" fields={[['title','Title'],['startTime','Start'],['endTime','End'],['status','Status'],['notes','Notes']]}/>; }
 function Invoices() { return <CrudPage title="Invoices" endpoint="invoices" fields={[['amount','Amount'],['dueDate','Due date'],['status','Status'],['pdfUrl','PDF'],['lineItems','Line items']]}/>; }
+function Collections() {
+  const { data, isLoading, error } = useQuery({ queryKey: ['collections'], queryFn: () => get('/collections') });
+  if (isLoading) return <Loading />;
+  if (error) return <ErrorState error={error} />;
+  const money = new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+  return <>
+    <PageHeader title="Collections & Customer Risk" />
+    <p className="page-intro">Prioritize overdue accounts while checking for support issues that could make a payment reminder the wrong next step.</p>
+    <div className="metric-grid">
+      <section className="metric-card"><span>Accounts overdue</span><strong>{data.totals.accounts}</strong></section>
+      <section className="metric-card"><span>Overdue balance</span><strong>{money.format(data.totals.overdueBalance)}</strong></section>
+      <section className="metric-card"><span>High risk</span><strong>{data.totals.highRisk}</strong></section>
+      <section className="metric-card"><span>Review date</span><strong>{new Date(data.asOf).toLocaleDateString()}</strong></section>
+    </div>
+    <section className="panel table-wrap">
+      <table><thead><tr><th>Customer</th><th>Balance</th><th>Invoices</th><th>Oldest overdue</th><th>Risk</th><th>Why it needs attention</th><th>Suggested next step</th></tr></thead>
+        <tbody>{data.accounts.map((account) => <tr key={account.customer.id}>
+          <td><strong>{account.customer.company || account.customer.name}</strong><small className="table-subtext">{account.customer.email || account.customer.name}</small></td>
+          <td>{money.format(account.overdueBalance)}</td><td>{account.overdueInvoices}</td><td>{account.oldestDaysOverdue} days</td>
+          <td><span className={`badge ${account.risk}`}>{account.risk}</span></td>
+          <td>{account.reasons.map((reason) => <span className="reason-chip" key={reason}>{reason}</span>)}</td>
+          <td>{account.nextAction}</td>
+        </tr>)}</tbody>
+      </table>
+      {data.accounts.length === 0 && <div className="empty">No overdue invoices. Accounts with a due date in the past and a sent or overdue status will appear here.</div>}
+    </section>
+  </>;
+}
 function Tickets() { return <CrudPage title="Tickets" endpoint="tickets" fields={[['issue','Issue'],['priority','Priority'],['status','Status'],['resolution','Resolution'],['customerId','Customer']]}/>; }
 function Reports() {
   const qc = useQueryClient();
@@ -299,7 +327,7 @@ function App() {
     <Route path="/login" element={<AuthPage mode="login" auth={auth}/>}/>
     <Route path="/register" element={<AuthPage mode="register" auth={auth}/>}/>
     <Route path="*" element={<Protected auth={auth}><Routes>
-      <Route path="/" element={<Dashboard/>}/><Route path="/users" element={<UsersPage/>}/><Route path="/customers" element={<Customers/>}/><Route path="/customers/:id" element={<CustomerDetail/>}/><Route path="/emails" element={<Emails/>}/><Route path="/meetings" element={<Meetings/>}/><Route path="/invoices" element={<Invoices/>}/><Route path="/tickets" element={<Tickets/>}/><Route path="/reports" element={<Reports/>}/><Route path="/crm" element={<CRM/>}/><Route path="/workflows" element={<Workflows/>}/><Route path="/ai-control" element={<AIControl/>}/><Route path="/settings" element={<Settings/>}/>
+      <Route path="/" element={<Dashboard/>}/><Route path="/users" element={<UsersPage/>}/><Route path="/customers" element={<Customers/>}/><Route path="/customers/:id" element={<CustomerDetail/>}/><Route path="/emails" element={<Emails/>}/><Route path="/meetings" element={<Meetings/>}/><Route path="/invoices" element={<Invoices/>}/><Route path="/collections" element={<Collections/>}/><Route path="/tickets" element={<Tickets/>}/><Route path="/reports" element={<Reports/>}/><Route path="/crm" element={<CRM/>}/><Route path="/workflows" element={<Workflows/>}/><Route path="/ai-control" element={<AIControl/>}/><Route path="/settings" element={<Settings/>}/>
     </Routes></Protected>}/>
   </Routes></BrowserRouter>;
 }

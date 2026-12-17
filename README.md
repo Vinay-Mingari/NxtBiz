@@ -2,6 +2,10 @@
 
 NxtBiz is a role-aware business operations console for customer management, email intelligence, CRM activity, agent workflows, invoices, reports, and notifications.
 
+### The operational problem it tackles
+
+Small businesses often manage billing and customer support in separate tools. That makes it easy to miss aging receivables or send a payment reminder while a serious support issue is still unresolved. NxtBiz's **Collections & Customer Risk** queue brings invoice aging and open support tickets together by customer. It shows the outstanding balance, days overdue, risk reasons, and a suggested follow-up so an operator can make a context-aware decision. The risk rules are explicit and reviewable; the queue is decision support, not an autonomous collections agent.
+
 ## Requirements
 
 - Node.js 20 or newer
@@ -116,3 +120,7 @@ For durable invoice/report PDFs, attach persistent storage for `server/storage/p
 - `client/` — React and Vite application
 - `server/` — Express API, MongoDB models, orchestration, and PDF generation
 - `spec.md` — product and implementation requirements
+
+## Collections workflow
+
+Open **Collections** after signing in to review sent or overdue invoices whose due dates have passed. Accounts are grouped and prioritized by documented risk rules: a critical support ticket, an invoice at least 30 days late, or at least $5,000 overdue is high risk. The page explains the contributing signals and recommends an operational next step. Paid and draft invoices do not appear. The queue is read-only and refreshes when you revisit the page. Local development seeding creates one clearly labeled demo overdue invoice and support ticket; production seeding does not create demo billing records.
